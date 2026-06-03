@@ -1,0 +1,75 @@
+﻿@page "/"
+
+<PageTitle>Inicio - AcaiShop</PageTitle>
+
+<div class="container mt-4">
+    <div class="text-center mb-4">
+        <h1 class="display-4 fw-bold" style="color: #6f42c1;">¡Bienvenido a AcaiShop!</h1>
+        <p class="lead text-muted">El sistema integral de gestión para tu tienda de bowls y batidos.</p>
+    </div>
+
+    <div id="carruselProductos" class="carousel slide shadow-lg rounded overflow-hidden" data-bs-ride="carousel">
+        
+        <div class="carousel-indicators">
+            <button type="button" data-bs-target="#carruselProductos" data-bs-slide-to="0" class="active" aria-current="true"></button>
+            <button type="button" data-bs-target="#carruselProductos" data-bs-slide-to="1"></button>
+            <button type="button" data-bs-target="#carruselProductos" data-bs-slide-to="2"></button>
+        </div>
+
+        <div class="carousel-inner">
+            <div class="carousel-item active" data-bs-interval="3000">
+                <img src="images/bowlclassic.jpeg" class="d-block w-100" alt="Acai Bowl Clásico" style="object-fit: cover; height: 450px;">
+                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-2">
+                    <h5>Acai Bowl Clásico</h5>
+                    <p>Lleno de energía, frutas frescas y el mejor sabor para comenzar tu día.</p>
+                </div>
+            </div>
+            <div class="carousel-item" data-bs-interval="3000">
+                <img src="images/batido.jpeg" class="d-block w-100" alt="Batidos Refrescantes" style="object-fit: cover; height: 450px;">
+                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-2">
+                    <h5>Batidos Refrescantes</h5>
+                    <p>Las mejores combinaciones de frutas, perfectas para cualquier momento.</p>
+                </div>
+            </div>
+            <div class="carousel-item" data-bs-interval="3000">
+                <img src="images/ingredientes.jpg" class="d-block w-100" alt="Ingredientes Frescos" style="object-fit: cover; height: 450px;">
+                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-2">
+                    <h5>Ingredientes 100% Frescos</h5>
+                    <p>Calidad garantizada en cada preparación que hacemos.</p>
+                </div>
+            </div>
+        </div>
+
+        <button class="carousel-control-prev" type="button" data-bs-target="#carruselProductos" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carruselProductos" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Siguiente</span>
+        </button>
+    </div>
+    <div class="row mt-5 text-center">
+        <div class="col-md-4">
+            <div class="p-3 border rounded shadow-sm bg-light">
+                <i class="bi bi-box-seam text-primary fs-1"></i>
+                <h5 class="mt-2">Inventario</h5>
+                <p class="small text-muted">Controla tu stock fácilmente.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 border rounded shadow-sm bg-light">
+                <i class="bi bi-cart-plus text-success fs-1"></i>
+                <h5 class="mt-2">Punto de Venta</h5>
+                <p class="small text-muted">Registra tus ventas al instante.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 border rounded shadow-sm bg-light">
+                <i class="bi bi-bar-chart text-info fs-1"></i>
+                <h5 class="mt-2">Reportes</h5>
+                <p class="small text-muted">Audita tus ingresos diarios.</p>
+            </div>
+        </div>
+    </div>
+</div>

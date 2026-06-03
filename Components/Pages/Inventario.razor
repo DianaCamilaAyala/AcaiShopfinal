@@ -1,0 +1,145 @@
+@page "/inventario"
+@using AcaiShop.Models
+@using AcaiShop.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ProductoService ProductoService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+<PageTitle>Inventario AcaiShop</PageTitle>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3><i class="bi bi-box-seam"></i> Inventario de Productos</h3>
+        <button class="btn btn-danger shadow-sm" @onclick="DescargarReportePDF">
+            <i class="bi bi-file-earmark-pdf-fill"></i> Descargar Reporte PDF
+        </button>
+    </div>
+    <hr />
+
+    <AuthorizeView Policy="RequiereAdmin">
+        <Authorized>
+            <div class="card mb-4 shadow-sm border-primary">
+                <div class="card-header bg-primary text-white">
+                    Agregar Nuevo Producto
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <input type="text" class="form-control" placeholder="Nombre (Ej. Bowl Clásico)" @bind="nuevoProducto.Nombre" />
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" class="form-control" placeholder="Categoría (Ej. Bowl)" @bind="nuevoProducto.Categoria" />
+                        </div>
+                        <div class="col-md-2">
+                            <input type="number" class="form-control" placeholder="Precio" @bind="nuevoProducto.Precio" step="0.50" />
+                        </div>
+                        <div class="col-md-2">
+                            <input type="number" class="form-control" placeholder="Stock" @bind="nuevoProducto.Stock" />
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button class="btn btn-primary" @onclick="GuardarProducto">Guardar</button>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(mensajeError))
+                    {
+                        <div class="text-danger small mt-2">@mensajeError</div>
+                    }
+                </div>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <div class="alert alert-secondary shadow-sm">
+                <i class="bi bi-info-circle-fill"></i> <strong>Modo Empleado:</strong> Solo tienes permisos para visualizar el inventario.
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+
+    @if (cargando)
+    {
+        <div class="text-center"><div class="spinner-border text-success"></div></div>
+    }
+    else if (!productos.Any())
+    {
+        <div class="alert alert-warning">No hay productos registrados en el inventario.</div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            @foreach (var item in productos)
+            {
+                <div class="col">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title" style="color: #6f42c1;">@item.Nombre</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">@item.Categoria</h6>
+                            <p class="card-text fs-4 text-success fw-bold">$@item.Precio.ToString("0.00")</p>
+                            <p class="card-text">Stock disponible: <strong>@item.Stock</strong> u.</p>
+                        </div>
+                        <AuthorizeView Policy="RequiereAdmin">
+                            <Authorized>
+                                <div class="card-footer bg-transparent border-top-0">
+                                    <button class="btn btn-outline-danger w-100" @onclick="() => EliminarProducto(item.Id)">
+                                        Eliminar
+                                    </button>
+                                </div>
+                            </Authorized>
+                        </AuthorizeView>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<Producto> productos = new();
+    private Producto nuevoProducto = new();
+    private string mensajeError = string.Empty;
+    private bool cargando = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var authProvider = (CustomAuthStateProvider)AuthStateProvider;
+            authProvider.ActualizarEstado();
+
+            await CargarDatos();
+            cargando = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CargarDatos()
+    {
+        productos = await ProductoService.ObtenerProductosAsync();
+    }
+
+    private async Task GuardarProducto()
+    {
+        if (string.IsNullOrWhiteSpace(nuevoProducto.Nombre) || nuevoProducto.Precio <= 0)
+        {
+            mensajeError = "Por favor, ingresa un nombre válido y un precio mayor a 0.";
+            return;
+        }
+
+        await ProductoService.GuardarProductoAsync(nuevoProducto);
+        nuevoProducto = new Producto(); 
+        mensajeError = string.Empty;
+        await CargarDatos();
+    }
+
+    private async Task EliminarProducto(int id)
+    {
+        await ProductoService.EliminarProductoAsync(id);
+        await CargarDatos();
+    }
+
+    // FUNCIÓN PARA EL ALUMNO 3: INTEROP C# -> JAVASCRIPT
+    private async Task DescargarReportePDF()
+    {
+        await JS.InvokeVoidAsync("generarPDFInventario", productos);
+    }
+}

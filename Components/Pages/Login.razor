@@ -1,0 +1,51 @@
+@page "/login"
+@using AcaiShop.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavManager
+@rendermode InteractiveServer
+
+<PageTitle>Iniciar Sesión</PageTitle>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <img src="images/logo.jpeg" alt="Logo AcaiShop" style="max-width: 150px; margin-bottom: 20px;">
+            
+            <h3>Acceso a AcaiShop</h3>
+            <hr />
+            <p>Selecciona un perfil para iniciar la sesión:</p>
+
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary btn-lg" @onclick='() => EntrarComo("Admin")'>
+                    <i class="bi bi-shield-lock"></i> Entrar como Administrador
+                </button>
+                <button class="btn btn-secondary btn-lg" @onclick='() => EntrarComo("Empleado")'>
+                    <i class="bi bi-person"></i> Entrar como Empleado
+                </button>
+                <button class="btn btn-outline-danger mt-3" @onclick="Salir">
+                    Cerrar Sesión Actual
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private async Task EntrarComo(string rol)
+    {
+        var authProvider = (CustomAuthStateProvider)AuthStateProvider;
+        await authProvider.IniciarSesion(rol);
+        
+        // Redirigimos al Home o Dashboard principal
+        NavManager.NavigateTo("/"); 
+    }
+
+    private async Task Salir()
+    {
+        var authProvider = (CustomAuthStateProvider)AuthStateProvider;
+        await authProvider.CerrarSesion();
+        NavManager.NavigateTo("/login", true);
+    }
+}
+}

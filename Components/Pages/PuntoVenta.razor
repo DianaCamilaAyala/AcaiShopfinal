@@ -1,0 +1,172 @@
+@page "/puntoventa"
+@using AcaiShop.Models
+@using AcaiShop.Services
+@inject ProductoService ProductoService
+@inject VentaService VentaService
+@rendermode InteractiveServer
+
+<PageTitle>Punto de Venta</PageTitle>
+
+<div class="container-fluid mt-3">
+    <div class="row">
+        <div class="col-md-7">
+            <h4>Catálogo</h4>
+            <hr />
+            @if (cargando)
+            {
+                <div class="spinner-border text-primary"></div>
+            }
+            else
+            {
+                <div class="row row-cols-1 row-cols-md-3 g-3">
+                    @foreach (var prod in productos.Where(p => p.Stock > 0))
+                    {
+                        <div class="col">
+                            <div class="card h-100 shadow-sm border-success" style="cursor:pointer;" @onclick="() => AgregarAlCarrito(prod)">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">@prod.Nombre</h6>
+                                    <p class="text-success fw-bold mb-1">$@prod.Precio.ToString("0.00")</p>
+                                    <small class="text-muted">Stock: @prod.Stock</small>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="bi bi-cart"></i> Carrito Actual</h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Producto</th>
+                                <th>Cant.</th>
+                                <th>Subtotal</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var det in carrito)
+                            {
+                                <tr>
+                                    <td>@det.NombreProducto</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-secondary py-0 px-1" @onclick="() => RestarCantidad(det)">-</button>
+                                        <span class="mx-2">@det.Cantidad</span>
+                                        <button class="btn btn-sm btn-outline-secondary py-0 px-1" @onclick="() => SumarCantidad(det)">+</button>
+                                    </td>
+                                    <td>$@det.Subtotal.ToString("0.00")</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-danger py-0 px-1" @onclick="() => QuitarDelCarrito(det)">X</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-light text-end">
+                    <h4 class="mb-3">Total: <span class="text-success">$@TotalCarrito.ToString("0.00")</span></h4>
+                    <button class="btn btn-success w-100 fw-bold fs-5" disabled="@(!carrito.Any())" @onclick="Cobrar">
+                        Cobrar y Guardar Venta
+                    </button>
+                    @if (ventaExitosa)
+                    {
+                        <div class="alert alert-success mt-2 mb-0 py-2">¡Venta registrada con éxito!</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Producto> productos = new();
+    private List<DetalleVenta> carrito = new();
+    private bool cargando = true;
+    private bool ventaExitosa = false;
+
+    private decimal TotalCarrito => carrito.Sum(c => c.Subtotal);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await CargarProductos();
+            cargando = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CargarProductos()
+    {
+        productos = await ProductoService.ObtenerProductosAsync();
+    }
+
+    private void AgregarAlCarrito(Producto prod)
+    {
+        ventaExitosa = false;
+        var itemExistente = carrito.FirstOrDefault(c => c.ProductoId == prod.Id);
+        
+        if (itemExistente != null)
+        {
+            if (itemExistente.Cantidad < prod.Stock) itemExistente.Cantidad++;
+        }
+        else
+        {
+            carrito.Add(new DetalleVenta
+            {
+                ProductoId = prod.Id,
+                NombreProducto = prod.Nombre,
+                PrecioUnitario = prod.Precio,
+                Cantidad = 1
+            });
+        }
+    }
+
+    private void SumarCantidad(DetalleVenta det)
+    {
+        var prodBD = productos.First(p => p.Id == det.ProductoId);
+        if (det.Cantidad < prodBD.Stock) det.Cantidad++;
+    }
+
+    private void RestarCantidad(DetalleVenta det)
+    {
+        if (det.Cantidad > 1) det.Cantidad--;
+    }
+
+    private void QuitarDelCarrito(DetalleVenta det)
+    {
+        carrito.Remove(det);
+    }
+
+    private async Task Cobrar()
+    {
+        // 1. Crear el recibo
+        var nuevaVenta = new Venta
+        {
+            Total = TotalCarrito,
+            Detalles = new List<DetalleVenta>(carrito)
+        };
+
+        // 2. Guardar recibo
+        await VentaService.GuardarVentaAsync(nuevaVenta);
+
+        // 3. Descontar Stock 
+        foreach (var det in carrito)
+        {
+            var prod = productos.First(p => p.Id == det.ProductoId);
+            prod.Stock -= det.Cantidad;
+            await ProductoService.ActualizarProductoAsync(prod); // usamos el metodo que agregamos en el Paso 2
+        }
+
+        // 4. clear pantalla
+        carrito.Clear();
+        ventaExitosa = true;
+        await CargarProductos(); // recarga los productos con su nuevo stock
+    }
+}

@@ -1,0 +1,152 @@
+@page "/asistencia"
+@using AcaiShop.Models
+@using AcaiShop.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject AsistenciaService AsistenciaService
+@rendermode InteractiveServer
+
+<PageTitle>Control de Asistencia</PageTitle>
+
+<div class="container mt-4">
+    <h3>Gestión de Asistencia</h3>
+    <hr />
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title">Registrar Nuevo Ingreso</h5>
+            <div class="input-group mb-3">
+                <input type="text" class="form-control" placeholder="Nombre del empleado" @bind="nuevoNombre" />
+                <button class="btn btn-primary" @onclick="RegistrarIngreso">Registrar Ingreso</button>
+            </div>
+            @if (!string.IsNullOrEmpty(mensajeError))
+            {
+                <div class="text-danger small">@mensajeError</div>
+            }
+        </div>
+    </div>
+
+    @if (cargando)
+    {
+        <div class="d-flex justify-content-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    }
+    else if (!asistencias.Any())
+    {
+        <div class="alert alert-info">No hay registros de asistencia todavía.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>N°</th>
+                        <th>Empleado</th>
+                        <th>Hora Ingreso</th>
+                        <th>Hora Salida</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int contador = 1; }
+                    @foreach (var item in asistencias)
+                    {
+                        <tr>
+                            <td>@(contador++)</td>
+                            <td>@item.NombreEmpleado</td>
+                            <td>@item.FechaHoraIngreso.ToString("g")</td>
+                            <td>@(item.FechaHoraSalida?.ToString("g") ?? "---")</td>
+                            <td>
+                                @if (item.Estado == "Turno Activo")
+                                {
+                                    <span class="badge bg-success">@item.Estado</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@item.Estado</span>
+                                }
+                            </td>
+                            <td>
+                                @if (item.FechaHoraSalida == null)
+                                {
+                                    <button class="btn btn-warning btn-sm me-2" @onclick="() => MarcarSalida(item.Id)">
+                                        Marcar Salida
+                                    </button>
+                                }
+                                <AuthorizeView Policy="RequiereAdmin">
+                                    <Authorized>
+                                        <button class="btn btn-danger btn-sm" @onclick="() => EliminarRegistro(item.Id)">
+                                            Eliminar
+                                        </button>
+                                    </Authorized>
+                                </AuthorizeView>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Asistencia> asistencias = new();
+    private string nuevoNombre = string.Empty;
+    private string mensajeError = string.Empty;
+    private bool cargando = true; // empieza cargando para esperar al LocalStorage
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // investigacion: Despertamos la sesión manualmente
+            var authProvider = (CustomAuthStateProvider)AuthStateProvider;
+            authProvider.ActualizarEstado();
+
+            await CargarDatos();
+            cargando = false;
+            StateHasChanged(); 
+        }
+    }
+
+    private async Task CargarDatos()
+    {
+        asistencias = await AsistenciaService.ObtenerAsistenciasAsync();
+    }
+
+    private async Task RegistrarIngreso()
+    {
+        if (string.IsNullOrWhiteSpace(nuevoNombre))
+        {
+            mensajeError = "Por favor ingresa un nombre válido.";
+            return;
+        }
+
+        var nuevaAsistencia = new Asistencia
+        {
+            NombreEmpleado = nuevoNombre
+        };
+
+        await AsistenciaService.GuardarAsistenciaAsync(nuevaAsistencia);
+        nuevoNombre = string.Empty;
+        mensajeError = string.Empty;
+        await CargarDatos();
+    }
+
+    private async Task MarcarSalida(int id)
+    {
+        await AsistenciaService.MarcarSalidaAsync(id);
+        await CargarDatos();
+    }
+
+    private async Task EliminarRegistro(int id)
+    {
+        await AsistenciaService.EliminarAsistenciaAsync(id);
+        await CargarDatos();
+    }
+}
